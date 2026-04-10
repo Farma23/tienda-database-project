@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Productos · CRUD</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { --b:#222; --g:#eaeaea; --muted:#666; }
+    body { font-family: system-ui, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+    header { margin-bottom: 16px; }
+    nav { display:flex; gap:10px; margin: 4px 0 16px; flex-wrap: wrap; }
+    nav a { padding:8px 12px; border-radius:10px; border:1px solid var(--b); text-decoration:none; color:#fff; background:var(--b); }
+    nav a.btn-outline { background:#fff; color:#222; }
+    .row { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 1080px){ .row { grid-template-columns: 1.4fr .6fr; } }
+    .card { border: 1px solid var(--g); border-radius: 12px; padding: 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--g); }
+    th { text-align: left; }
+    input, select { width: 100%; padding: 8px; border:1px solid #ccc; border-radius:8px; }
+    button { padding: 8px 12px; border-radius:8px; border:1px solid var(--b); background: var(--b); color:#fff; cursor:pointer; }
+    .muted { color:#666; font-size: .92rem; }
+    .flash { padding:10px 12px; border-radius:8px; margin:6px 0 12px; }
+    .ok { background:#e7fbf4; border:1px solid #a9e6d5; color:#075e49; }
+    .error { background:#fee9e9; border:1px solid #f3b1b1; color:#6e1212; }
+    .actions { display:flex; gap:8px; }
+    a.btn { display:inline-block; padding:8px 12px; border-radius:8px; border:1px solid var(--b); color:#fff; background:var(--b); text-decoration:none; }
+    .btn-outline { background:#fff; color:#222; }
+    .toolbar { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Productos — CRUD</h1>
+    <nav>
+      <a class="btn-outline" href="/ui">Panel</a>
+      <a href="/ui/productos">Productos</a>
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}{% for cat, msg in messages %}<div class="flash {{ 'ok' if cat=='ok' else 'error' }}">{{ msg }}</div>{% endfor %}{% endif %}
+  {% endwith %}
+
+  <div class="row">
+    <section class="card">
+      <div class="toolbar">
+        <h2 style="margin:0;">Listado</h2>
+        <a class="btn btn-outline" href="/ui/productos/bajo-stock">Ver bajo stock</a>
+        <a class="btn btn-outline" href="/ui/productos">Todos</a>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Nombre</th><th>Precio</th><th>Stock</th>
+            <th>CategoriaID</th><th>ProveedorID</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for p in productos %}
+          <tr>
+            <td>{{ p.PRODUCTOID }}</td>
+            <td>{{ p.NOMBRE }}</td>
+            <td>{{ (p.PRECIO or 0)|float }}</td>
+            <td>{{ p.STOCK }}</td>
+            <td>{{ p.CATEGORIAID }}</td>
+            <td>{{ p.PROVEEDORID }}</td>
+            <td class="actions">
+              <a class="btn btn-outline" href="/ui/productos/{{ p.PRODUCTOID }}/editar">Editar</a>
+              {% set totalDeps = (p.DETALLECOUNT|int) + (p.INVENTARIOCOUNT|int) %}
+              {% if totalDeps > 0 %}
+                <span class="muted">No eliminable (detalle: {{ p.DETALLECOUNT|int }}, inventario: {{ p.INVENTARIOCOUNT|int }})</span>
+              {% else %}
+                <form method="post" action="/ui/productos/{{ p.PRODUCTOID }}/eliminar"
+                      onsubmit="return confirm('¿Eliminar producto {{ p.NOMBRE }}?');">
+                  <button type="submit">Eliminar</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="muted">Sin productos.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if bajo_stock %}
+        <p class="muted" style="margin-top:8px;">Vista de <code>vw_productos_bajo_stock</code>.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      {% if modo == 'editar' and producto %}
+        <h2>Editar producto #{{ producto.PRODUCTOID }}</h2>
+        <form method="post" action="/ui/productos/{{ producto.PRODUCTOID }}/actualizar">
+          <label>Nombre</label>
+          <input type="text" name="nombre" value="{{ producto.NOMBRE }}" required>
+          <label>Precio</label>
+          <input type="number" step="0.01" name="precio" value="{{ producto.PRECIO }}" required>
+          <label>Stock</label>
+          <input type="number" name="stock" value="{{ producto.STOCK or 0 }}" required>
+          <label>Categoría</label>
+          <select name="categoria_id" required>
+            {% for c in categorias %}
+              <option value="{{ c.CATEGORIAID }}" {% if c.CATEGORIAID == producto.CATEGORIAID %}selected{% endif %}>
+                {{ c.NOMBRE }} ({{ c.CATEGORIAID }})
+              </option>
+            {% endfor %}
+          </select>
+          <label>Proveedor</label>
+          <select name="proveedor_id" required>
+            {% for pr in proveedores %}
+              <option value="{{ pr.PROVEEDORID }}" {% if pr.PROVEEDORID == producto.PROVEEDORID %}selected{% endif %}>
+                {{ pr.NOMBRE }} ({{ pr.PROVEEDORID }})
+              </option>
+            {% endfor %}
+          </select>
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <button type="submit">Guardar cambios</button>
+            <a class="btn btn-outline" href="/ui/productos">Cancelar</a>
+          </div>
+        </form>
+      {% else %}
+        <h2>Nuevo producto</h2>
+        <form method="post" action="/ui/productos/crear">
+          <label>Nombre</label>
+          <input type="text" name="nombre" required>
+          <label>Precio</label>
+          <input type="number" step="0.01" name="precio" required>
+          <label>Stock</label>
+          <input type="number" name="stock" value="0" required>
+          <label>Categoría</label>
+          <select name="categoria_id" required>
+            {% for c in categorias %}
+              <option value="{{ c.CATEGORIAID }}">{{ c.NOMBRE }} ({{ c.CATEGORIAID }})</option>
+            {% endfor %}
+          </select>
+          <label>Proveedor</label>
+          <select name="proveedor_id" required>
+            {% for pr in proveedores %}
+              <option value="{{ pr.PROVEEDORID }}">{{ pr.NOMBRE }} ({{ pr.PROVEEDORID }})</option>
+            {% endfor %}
+          </select>
+          <div style="margin-top:8px;">
+            <button type="submit">Crear</button>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+</body>
+</html>

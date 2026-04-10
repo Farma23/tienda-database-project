@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tienda SQL • Panel</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <style>
+    :root { --b:#222; --g:#eaeaea; --muted:#666; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 24px; }
+    header { margin-bottom: 16px; }
+    nav { display:flex; gap:10px; margin: 4px 0 16px; flex-wrap: wrap; }
+    nav a { padding:8px 12px; border-radius:10px; border:1px solid var(--b); text-decoration:none; color:#fff; background:var(--b); }
+    nav a.btn-outline { background:#fff; color:#222; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    label { display:block; font-weight:600; margin:.25rem 0; }
+    input[type="number"], input[type="text"] { width: 100%; padding:.5rem; border:1px solid #ccc; border-radius:8px; }
+    button { padding:.5rem .9rem; border-radius:8px; border:1px solid #222; background:#222; color:#fff; cursor:pointer; }
+    .result { margin-top: .5rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .muted { color: var(--muted); }
+    footer { margin-top:2rem; color:var(--muted); font-size:.9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Panel — Tienda SQL</h1>
+    <p class="muted">Consulta rápida usando funciones PL/SQL.</p>
+    <nav>
+      <a class="btn-outline" href="/ui">Panel</a>
+      <a href="/ui/clientes">Clientes (CRUD)</a>
+      <a href="/ui/empleados">Empleados (CRUD)</a>
+      <a href="/ui/usuarios">Usuarios (CRUD)</a>
+      <a href="/ui/categorias">Categorías (CRUD)</a>
+      <a href="/ui/proveedores">Proveedores (CRUD)</a>
+      <a href="/ui/productos">Productos (CRUD)</a>
+      <a href="/ui/inventario">Inventario (CRUD)</a>
+      <a href="/ui/ventas">Ventas (CRUD)</a>
+      <a href="/ui/detalles">DetalleVenta (CRUD)</a>
+      <a href="/ui/pedidos">Pedidos a Proveedor (CRUD)</a>
+    </nav>
+  </header>
+
+  <div class="row">
+    <section class="card">
+      <h2>Nombre de cliente</h2>
+      <form method="get" action="/ui/cliente">
+        <label for="cliente_id">Cliente ID</label>
+        <input id="cliente_id" name="cliente_id" type="number" min="1" required>
+        <button type="submit">Consultar</button>
+      </form>
+      {% if cliente %}
+      <div class="result">Cliente {{ cliente.cliente_id }} → <strong>{{ cliente.nombre }}</strong></div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Total de venta</h2>
+      <form method="get" action="/ui/venta">
+        <label for="venta_id">Venta ID</label>
+        <input id="venta_id" name="venta_id" type="number" min="1" required>
+        <button type="submit">Consultar</button>
+      </form>
+      {% if venta %}
+      <div class="result">Venta {{ venta.venta_id }} → Total = <strong>{{ venta.total }}</strong></div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Descuento cliente frecuente</h2>
+      <form method="get" action="/ui/descuento">
+        <label for="cliente_id2">Cliente ID</label>
+        <input id="cliente_id2" name="cliente_id" type="number" min="1" required>
+        <label for="total">Total (₡)</label>
+        <input id="total" name="total" type="number" min="0" step="0.01" required>
+        <button type="submit">Calcular</button>
+      </form>
+      {% if descuento %}
+      <div class="result">Cliente {{ descuento.cliente_id }}: Original = {{ descuento.total_original }} → Con descuento = <strong>{{ descuento.total_con_descuento }}</strong></div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Precio promedio de productos</h2>
+      <form method="get" action="/ui/precio-promedio">
+        <button type="submit">Consultar</button>
+      </form>
+      {% if promedio is not none %}
+      <div class="result">Precio promedio: <strong>{{ promedio }}</strong></div>
+      {% endif %}
+    </section>
+  </div>
+
+  {% if error %}
+  <div class="card" style="border-color:#f33">
+    <strong>Error:</strong> {{ error }}
+  </div>
+  {% endif %}
+
+  <footer>Hecho con Flask + oracledb • Demo</footer>
+</body>
+</html>

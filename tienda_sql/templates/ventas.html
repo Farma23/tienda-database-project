@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Ventas · CRUD</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { --b:#222; --g:#eaeaea; --muted:#666; }
+    body { font-family: system-ui, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+    header { margin-bottom: 16px; }
+    nav { display:flex; gap:10px; margin: 4px 0 16px; flex-wrap: wrap; }
+    nav a { padding:8px 12px; border-radius:10px; border:1px solid var(--b); text-decoration:none; color:#fff; background:var(--b); }
+    nav a.btn-outline { background:#fff; color:#222; }
+    .row { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 1080px){ .row { grid-template-columns: 1.4fr .6fr; } }
+    .card { border: 1px solid var(--g); border-radius: 12px; padding: 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--g); }
+    th { text-align: left; }
+    input, select { width: 100%; padding: 8px; border:1px solid #ccc; border-radius:8px; }
+    button { padding: 8px 12px; border-radius:8px; border:1px solid var(--b); background: var(--b); color:#fff; cursor:pointer; }
+    .muted { color:#666; font-size: .92rem; }
+    .actions { display:flex; gap:8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Ventas — CRUD</h1>
+    <nav>
+      <a class="btn-outline" href="/ui">Panel</a>
+      <a href="/ui/ventas">Ventas</a>
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}{% for cat, msg in messages %}<div class="flash {{ 'ok' if cat=='ok' else 'error' }}">{{ msg }}</div>{% endfor %}{% endif %}
+  {% endwith %}
+
+  <div class="row">
+    <section class="card">
+      <h2>Listado</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Cliente</th><th>Empleado</th><th>Total</th><th>Acciones</th></tr></thead>
+        <tbody>
+        {% for v in ventas %}
+          <tr>
+            <td>{{ v.VENTAID }}</td>
+            <td>{{ v.CLIENTENOMBRE }} ({{ v.CLIENTEID }})</td>
+            <td>{{ v.EMPLEADONOMBRE }} ({{ v.EMPLEADOID }})</td>
+            <td>{{ (v.TOTAL or 0)|float }}</td>
+            <td class="actions">
+              <a class="btn btn-outline" href="/ui/ventas/{{ v.VENTAID }}/editar">Editar</a>
+              {% if v.DETALLECOUNT|int > 0 %}
+                <span class="muted">No eliminable ({{ v.DETALLECOUNT }} detalles)</span>
+              {% else %}
+                <form method="post" action="/ui/ventas/{{ v.VENTAID }}/eliminar"
+                      onsubmit="return confirm('¿Eliminar venta #{{ v.VENTAID }}?');">
+                  <button type="submit">Eliminar</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">Sin ventas.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      {% if modo == 'editar' and venta %}
+        <h2>Editar venta #{{ venta.VENTAID }}</h2>
+        <form method="post" action="/ui/ventas/{{ venta.VENTAID }}/actualizar">
+          <label>Cliente</label>
+          <select name="cliente_id">
+            {% for c in clientes %}
+              <option value="{{ c.CLIENTEID }}" {% if c.CLIENTEID == venta.CLIENTEID %}selected{% endif %}>
+                {{ c.NOMBRE }} ({{ c.CLIENTEID }})
+              </option>
+            {% endfor %}
+          </select>
+          <label>Empleado</label>
+          <select name="empleado_id">
+            {% for e in empleados %}
+              <option value="{{ e.EMPLEADOID }}" {% if e.EMPLEADOID == venta.EMPLEADOID %}selected{% endif %}>
+                {{ e.NOMBRE }} ({{ e.EMPLEADOID }})
+              </option>
+            {% endfor %}
+          </select>
+          <label>Total</label>
+          <input type="number" step="0.01" name="total" value="{{ venta.TOTAL or 0 }}">
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <button type="submit">Guardar</button>
+            <a class="btn btn-outline" href="/ui/ventas">Cancelar</a>
+          </div>
+        </form>
+      {% else %}
+        <h2>Nueva venta</h2>
+        <form method="post" action="/ui/ventas/crear">
+          <label>Cliente</label>
+          <select name="cliente_id">
+            {% for c in clientes %}
+              <option value="{{ c.CLIENTEID }}">{{ c.NOMBRE }} ({{ c.CLIENTEID }})</option>
+            {% endfor %}
+          </select>
+          <label>Empleado</label>
+          <select name="empleado_id">
+            {% for e in empleados %}
+              <option value="{{ e.EMPLEADOID }}">{{ e.NOMBRE }} ({{ e.EMPLEADOID }})</option>
+            {% endfor %}
+          </select>
+          <label>Total</label>
+          <input type="number" step="0.01" name="total" value="0">
+          <div style="margin-top:8px;">
+            <button type="submit">Crear</button>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+</body>
+</html>

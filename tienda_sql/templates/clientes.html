@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Clientes · CRUD</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { --b:#222; --g:#eaeaea; --ok:#0a7; --err:#c33; --muted:#666; }
+    body { font-family: system-ui, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+    header { margin-bottom: 16px; }
+    nav { display:flex; gap:10px; margin: 4px 0 16px; flex-wrap: wrap; }
+    nav a { padding:8px 12px; border-radius:10px; border:1px solid var(--b); text-decoration:none; color:#fff; background:var(--b); }
+    nav a.btn-outline { background:#fff; color:#222; }
+    .row { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 980px){ .row { grid-template-columns: 1.2fr .8fr; } }
+    .card { border: 1px solid var(--g); border-radius: 12px; padding: 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--g); }
+    th { text-align: left; }
+    input[type="text"] { width: 100%; padding: 8px; border:1px solid #ccc; border-radius:8px; }
+    button { padding: 8px 12px; border-radius:8px; border:1px solid var(--b); background: var(--b); color:#fff; cursor:pointer; }
+    .muted { color:#666; font-size: .92rem; }
+    .flash { padding:10px 12px; border-radius:8px; margin:6px 0 12px; }
+    .ok { background:#e7fbf4; border:1px solid #a9e6d5; color:#075e49; }
+    .error { background:#fee9e9; border:1px solid #f3b1b1; color:#6e1212; }
+    .actions { display:flex; gap:8px; }
+    a.btn { display:inline-block; padding:8px 12px; border-radius:8px; border:1px solid var(--b); color:#fff; background:var(--b); text-decoration:none; }
+    .btn-outline { background:#fff; color:#222; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Clientes — CRUD</h1>
+    <p class="muted">Usando <code>pkg_clientes</code> (Crear, Leer, Actualizar, Eliminar).</p>
+    <nav>
+      <a class="btn-outline" href="/ui">Panel</a>
+      <a href="/ui/clientes">Clientes (CRUD)</a>
+      <a class="btn-outline" href="/ui/productos" title="Próximamente">Productos (CRUD)</a>
+      <a class="btn-outline" href="/ui/empleados" title="Próximamente">Empleados (CRUD)</a>
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for cat, msg in messages %}
+      <div class="flash {{ 'ok' if cat=='ok' else 'error' }}">{{ msg }}</div>
+    {% endfor %}
+  {% endif %}
+  {% endwith %}
+
+  <div class="row">
+    <section class="card">
+      <h2>Listado</h2>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+        {% for c in clientes %}
+          <tr>
+            <td>{{ c.CLIENTEID }}</td>
+            <td>{{ c.NOMBRE }}</td>
+            <td>{{ c.TELEFONO }}</td>
+            <td>{{ c.CORREO }}</td>
+            <td class="actions">
+                <a class="btn btn-outline" href="/ui/clientes/{{ c.CLIENTEID }}/editar">Editar</a>
+
+                {% set totalDeps = (c.VENTASCOUNT|int) + (c.AUDITORIACOUNT|int) %}
+                {% if totalDeps > 0 %}
+                    <span class="muted">
+                    No eliminable
+                    (ventas: {{ c.VENTASCOUNT|int }}, auditoría: {{ c.AUDITORIACOUNT|int }})
+                    </span>
+                {% else %}
+                    <form method="post"
+                        action="/ui/clientes/{{ c.CLIENTEID }}/eliminar"
+                        onsubmit="return confirm('¿Eliminar cliente {{ c.NOMBRE }}?');">
+                    <button type="submit">Eliminar</button>
+                    </form>
+                {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">Sin clientes aún.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      {% if modo == 'editar' and cliente %}
+        <h2>Editar cliente #{{ cliente.CLIENTEID }}</h2>
+        <form method="post" action="/ui/clientes/{{ cliente.CLIENTEID }}/actualizar">
+          <label>Nombre</label>
+          <input type="text" name="nombre" value="{{ cliente.NOMBRE }}" required>
+          <label>Teléfono</label>
+          <input type="text" name="telefono" value="{{ cliente.TELEFONO or '' }}">
+          <label>Correo</label>
+          <input type="text" name="correo" value="{{ cliente.CORREO or '' }}">
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <button type="submit">Guardar cambios</button>
+            <a class="btn btn-outline" href="/ui/clientes">Cancelar</a>
+          </div>
+        </form>
+      {% else %}
+        <h2>Nuevo cliente</h2>
+        <form method="post" action="/ui/clientes/crear">
+          <label>Nombre</label>
+          <input type="text" name="nombre" required>
+          <label>Teléfono</label>
+          <input type="text" name="telefono">
+          <label>Correo</label>
+          <input type="text" name="correo">
+          <div style="margin-top:8px;">
+            <button type="submit">Crear</button>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+</body>
+</html>

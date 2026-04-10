@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Categorías · CRUD</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { --b:#222; --g:#eaeaea; --muted:#666; }
+    body { font-family: system-ui, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+    header { margin-bottom: 16px; }
+    nav { display:flex; gap:10px; margin: 4px 0 16px; flex-wrap: wrap; }
+    nav a { padding:8px 12px; border-radius:10px; border:1px solid var(--b); text-decoration:none; color:#fff; background:var(--b); }
+    nav a.btn-outline { background:#fff; color:#222; }
+    .row { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 980px){ .row { grid-template-columns: 1.2fr .8fr; } }
+    .card { border: 1px solid var(--g); border-radius: 12px; padding: 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--g); }
+    th { text-align: left; }
+    input[type="text"] { width: 100%; padding: 8px; border:1px solid #ccc; border-radius:8px; }
+    button { padding: 8px 12px; border-radius:8px; border:1px solid var(--b); background: var(--b); color:#fff; cursor:pointer; }
+    .muted { color:#666; font-size: .92rem; }
+    .actions { display:flex; gap:8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Categorías — CRUD</h1>
+    <nav>
+      <a class="btn-outline" href="/ui">Panel</a>
+      <a href="/ui/categorias">Categorías</a>
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}{% for cat, msg in messages %}<div class="flash {{ 'ok' if cat=='ok' else 'error' }}">{{ msg }}</div>{% endfor %}{% endif %}
+  {% endwith %}
+
+  <div class="row">
+    <section class="card">
+      <h2>Listado</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Nombre</th><th>Acciones</th></tr></thead>
+        <tbody>
+        {% for c in categorias %}
+          <tr>
+            <td>{{ c.CATEGORIAID }}</td>
+            <td>{{ c.NOMBRE }}</td>
+            <td class="actions">
+              <a class="btn-outline" href="/ui/categorias/{{ c.CATEGORIAID }}/editar">Editar</a>
+              {% if c.PRODUCTOSCOUNT|int > 0 %}
+                <span class="muted">No eliminable ({{ c.PRODUCTOSCOUNT }} productos)</span>
+              {% else %}
+                <form method="post" action="/ui/categorias/{{ c.CATEGORIAID }}/eliminar" onsubmit="return confirm('¿Eliminar categoría {{ c.NOMBRE }}?');">
+                  <button type="submit">Eliminar</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3" class="muted">Sin categorías.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      {% if modo == 'editar' and categoria %}
+        <h2>Editar categoría #{{ categoria.CATEGORIAID }}</h2>
+        <form method="post" action="/ui/categorias/{{ categoria.CATEGORIAID }}/actualizar">
+          <label>Nombre</label>
+          <input type="text" name="nombre" value="{{ categoria.NOMBRE }}" required>
+          <div style="margin-top:8px;">
+            <button type="submit">Guardar</button>
+            <a class="btn-outline" href="/ui/categorias">Cancelar</a>
+          </div>
+        </form>
+      {% else %}
+        <h2>Nueva categoría</h2>
+        <form method="post" action="/ui/categorias/crear">
+          <label>Nombre</label>
+          <input type="text" name="nombre" required>
+          <div style="margin-top:8px;">
+            <button type="submit">Crear</button>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+</body>
+</html>

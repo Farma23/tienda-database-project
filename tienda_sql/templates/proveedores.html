@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Proveedores · CRUD</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { --b:#222; --g:#eaeaea; --muted:#666; }
+    body { font-family: system-ui, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+    header { margin-bottom: 16px; }
+    nav { display:flex; gap:10px; margin: 4px 0 16px; flex-wrap: wrap; }
+    nav a { padding:8px 12px; border-radius:10px; border:1px solid var(--b); text-decoration:none; color:#fff; background:var(--b); }
+    nav a.btn-outline { background:#fff; color:#222; }
+    .row { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 980px){ .row { grid-template-columns: 1.2fr .8fr; } }
+    .card { border: 1px solid var(--g); border-radius: 12px; padding: 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--g); }
+    th { text-align: left; }
+    input[type="text"] { width: 100%; padding: 8px; border:1px solid #ccc; border-radius:8px; }
+    button { padding: 8px 12px; border-radius:8px; border:1px solid var(--b); background: var(--b); color:#fff; cursor:pointer; }
+    .muted { color:#666; font-size: .92rem; }
+    .actions { display:flex; gap:8px; }
+    a.btn { display:inline-block; padding:8px 12px; border-radius:8px; border:1px solid var(--b); color:#fff; background:var(--b); text-decoration:none; }
+    .btn-outline { background:#fff; color:#222; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Proveedores — CRUD</h1>
+    <nav>
+      <a class="btn-outline" href="/ui">Panel</a>
+      <a href="/ui/proveedores">Proveedores</a>
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}{% for cat, msg in messages %}<div class="flash {{ 'ok' if cat=='ok' else 'error' }}">{{ msg }}</div>{% endfor %}{% endif %}
+  {% endwith %}
+
+  <div class="row">
+    <section class="card">
+      <h2>Listado</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Nombre</th><th>Teléfono</th><th>Dirección</th><th>Acciones</th></tr></thead>
+        <tbody>
+        {% for pr in proveedores %}
+          <tr>
+            <td>{{ pr.PROVEEDORID }}</td>
+            <td>{{ pr.NOMBRE }}</td>
+            <td>{{ pr.TELEFONO }}</td>
+            <td>{{ pr.DIRECCION }}</td>
+            <td class="actions">
+              <a class="btn btn-outline" href="/ui/proveedores/{{ pr.PROVEEDORID }}/editar">Editar</a>
+              {% set deps = (pr.PRODUCTOSCOUNT|int) + (pr.PEDIDOSCOUNT|int) %}
+              {% if deps > 0 %}
+                <span class="muted">No eliminable (productos: {{ pr.PRODUCTOSCOUNT|int }}, pedidos: {{ pr.PEDIDOSCOUNT|int }})</span>
+              {% else %}
+                <form method="post" action="/ui/proveedores/{{ pr.PROVEEDORID }}/eliminar"
+                      onsubmit="return confirm('¿Eliminar proveedor {{ pr.NOMBRE }}?');">
+                  <button type="submit">Eliminar</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">Sin proveedores.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      {% if modo == 'editar' and proveedor %}
+        <h2>Editar proveedor #{{ proveedor.PROVEEDORID }}</h2>
+        <form method="post" action="/ui/proveedores/{{ proveedor.PROVEEDORID }}/actualizar">
+          <label>Nombre</label>
+          <input type="text" name="nombre" value="{{ proveedor.NOMBRE }}" required>
+          <label>Teléfono</label>
+          <input type="text" name="telefono" value="{{ proveedor.TELEFONO or '' }}">
+          <label>Dirección</label>
+          <input type="text" name="direccion" value="{{ proveedor.DIRECCION or '' }}">
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <button type="submit">Guardar</button>
+            <a class="btn btn-outline" href="/ui/proveedores">Cancelar</a>
+          </div>
+        </form>
+      {% else %}
+        <h2>Nuevo proveedor</h2>
+        <form method="post" action="/ui/proveedores/crear">
+          <label>Nombre</label>
+          <input type="text" name="nombre" required>
+          <label>Teléfono</label>
+          <input type="text" name="telefono">
+          <label>Dirección</label>
+          <input type="text" name="direccion">
+          <div style="margin-top:8px;">
+            <button type="submit">Crear</button>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+</body>
+</html>
